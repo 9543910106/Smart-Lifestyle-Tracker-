@@ -211,6 +211,43 @@ header p {
   padding: 24px;
 }
 
+.dashboard-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 18px;
+  flex-wrap: wrap;
+}
+
+.dashboard-header h2 {
+  margin: 0;
+}
+
+.report-button,
+.print-report-button {
+  height: 38px;
+  padding: 0 16px;
+  background: #2563eb;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.2s ease, transform 0.1s ease;
+}
+
+.report-button:hover,
+.print-report-button:hover {
+  background: #1d4ed8;
+}
+
+.report-button:active,
+.print-report-button:active {
+  transform: scale(0.98);
+}
+
 .dashboard-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -1379,5 +1416,236 @@ header p {
 
   .note-actions button {
     flex: 1;
+  }
+
+  .report-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .report-meta {
+    text-align: left;
+  }
+
+  .report-button {
+    width: 100%;
+  }
+}
+
+/* ==========================================
+   MONTHLY PERFORMANCE REPORT
+========================================== */
+
+.report-sheet {
+  padding: 28px;
+}
+
+.report-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  padding-bottom: 18px;
+  margin-bottom: 22px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.report-header h2 {
+  margin: 0 0 4px;
+}
+
+.report-subtitle {
+  margin: 0;
+  color: #64748b;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.report-meta {
+  text-align: right;
+  font-size: 13px;
+  color: #475569;
+  line-height: 1.5;
+}
+
+.report-meta strong {
+  color: #0f172a;
+  font-size: 14px;
+}
+
+.report-meta small {
+  display: block;
+  margin-top: 2px;
+  color: #64748b;
+}
+
+.report-summary-grid {
+  margin-bottom: 8px;
+}
+
+.report-section {
+  margin-top: 26px;
+  padding-top: 20px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.report-section h3 {
+  margin: 0 0 14px;
+  font-size: 17px;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.report-table-wrapper {
+  overflow-x: auto;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+}
+
+.report-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  background: #ffffff;
+}
+
+.report-table th,
+.report-table td {
+  padding: 12px 14px;
+  text-align: left;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.report-table th {
+  background: #f8fafc;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.report-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.report-habit-name {
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.report-rate-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 140px;
+}
+
+.report-rate-bar {
+  flex: 1;
+  height: 8px;
+  background: #e2e8f0;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.report-rate-fill {
+  height: 100%;
+  background: #0f172a;
+  border-radius: 999px;
+}
+
+.report-rate-cell span {
+  min-width: 38px;
+  font-weight: 600;
+  color: #0f172a;
+  font-size: 13px;
+}
+
+.report-sleep-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.report-sleep-chip {
+  padding: 6px 10px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  font-size: 13px;
+  color: #334155;
+}
+
+.report-notes-list {
+  display: grid;
+  gap: 10px;
+}
+
+.report-note-item {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 14px 16px;
+}
+
+.report-note-item small {
+  display: block;
+  margin-bottom: 4px;
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.report-note-item p {
+  margin: 0;
+  color: #1e293b;
+  font-size: 14px;
+  white-space: pre-wrap;
+}
+
+.report-empty {
+  margin: 12px 0 0;
+  color: #64748b;
+  font-size: 14px;
+}
+
+/* ==========================================
+   PRINT / PDF STYLES
+========================================== */
+
+@media print {
+  body {
+    background: #ffffff;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .app {
+    max-width: 100%;
+    padding: 0;
+  }
+
+  .report-sheet {
+    border: none;
+    box-shadow: none;
+    padding: 0;
+  }
+
+  .dashboard-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .daily-progress-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .report-section {
+    break-inside: avoid;
   }
 }

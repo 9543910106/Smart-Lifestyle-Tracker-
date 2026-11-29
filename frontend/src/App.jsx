@@ -48,6 +48,8 @@ function App() {
   // =========================
 
   const [showProfile, setShowProfile] = useState(false);
+  const [showReport, setShowReport] = useState(false);
+  const [reportGeneratedAt, setReportGeneratedAt] = useState("");
 
   // =========================
   // CHANGE PASSWORD
@@ -225,6 +227,7 @@ function App() {
     setEditingNoteId(null);
     setEditingNoteText("");
     setShowProfile(false);
+    setShowReport(false);
 
     setCurrentPassword("");
     setNewPassword("");
@@ -279,6 +282,7 @@ function App() {
     setEditingNoteId(null);
     setEditingNoteText("");
     setShowProfile(false);
+    setShowReport(false);
 
     setCurrentPassword("");
     setNewPassword("");
@@ -300,6 +304,7 @@ function App() {
     setUser(null);
     setAuthScreen("login");
     setShowProfile(false);
+    setShowReport(false);
 
     setHabits(DEFAULT_HABITS);
     setNewHabitName("");
@@ -753,6 +758,74 @@ function App() {
   const selectedDaySleep = sleep[selectedDay]
     ? Number(sleep[selectedDay])
     : 0;
+
+  // =========================
+  // MONTHLY REPORT STATS
+  // =========================
+
+  const formattedReportMonth = new Date(
+    selectedYear,
+    selectedMonthNumber - 1,
+    1
+  ).toLocaleDateString("en-US", {
+    month: "long",
+    year: "numeric",
+  });
+
+  const habitReportRows = habits.map(function (habit) {
+    let completedDays = 0;
+    let currentStreak = 0;
+    let longestStreak = 0;
+
+    days.forEach(function (day) {
+      const key = habit + "-" + day;
+      if (completed[key] === true) {
+        completedDays++;
+        currentStreak++;
+        if (currentStreak > longestStreak) {
+          longestStreak = currentStreak;
+        }
+      } else {
+        currentStreak = 0;
+      }
+    });
+
+    const rate =
+      days.length === 0
+        ? 0
+        : Math.round((completedDays / days.length) * 100);
+
+    return {
+      habit: habit,
+      completedDays: completedDays,
+      totalDays: days.length,
+      rate: rate,
+      longestStreak: longestStreak,
+    };
+  });
+
+  const sleepEntries = [];
+  days.forEach(function (day) {
+    const val = sleep[day];
+    if (val !== undefined && val !== null && val !== "") {
+      const num = Number(val);
+      if (Number.isFinite(num)) {
+        sleepEntries.push({ day: day, hours: num });
+      }
+    }
+  });
+
+  const highestSleep =
+    sleepValues.length === 0 ? null : Math.max(...sleepValues);
+  const lowestSleep =
+    sleepValues.length === 0 ? null : Math.min(...sleepValues);
+
+  const monthlyNotes = savedNotes.filter(function (item) {
+    return (
+      typeof item.date === "string" &&
+      item.date.startsWith(selectedMonth)
+    );
+  });
 
   // =========================
   // CHANGE MONTH
@@ -1258,6 +1331,236 @@ function App() {
   }
 
   // =========================
+  // MONTHLY PERFORMANCE REPORT SCREEN
+  // =========================
+
+  if (showReport) {
+    return (
+      <div className="app">
+        <header className="no-print">
+          <div>
+            <h1>Smart Lifestyle Tracker</h1>
+            <p>Monthly Performance Report — {formattedReportMonth}</p>
+          </div>
+
+          <div className="header-actions">
+            <button
+              type="button"
+              className="profile-button"
+              onClick={function () {
+                setShowReport(false);
+              }}
+            >
+              ← Back to Tracker
+            </button>
+
+            <button
+              type="button"
+              className="print-report-button"
+              onClick={function () {
+                window.print();
+              }}
+            >
+              🖨️ Print / Save as PDF
+            </button>
+          </div>
+        </header>
+
+        <main>
+          <section className="card report-sheet">
+            <div className="report-header">
+              <div>
+                <h2>📊 Monthly Performance Report</h2>
+                <p className="report-subtitle">
+                  {formattedReportMonth} ({selectedMonth})
+                </p>
+              </div>
+
+              <div className="report-meta">
+                <div>
+                  <strong>{user.name}</strong>
+                </div>
+                <div>{user.email}</div>
+                {reportGeneratedAt && (
+                  <small>Generated on {reportGeneratedAt}</small>
+                )}
+              </div>
+            </div>
+
+            <div className="dashboard-grid report-summary-grid">
+              <div className="dashboard-box">
+                <div className="dashboard-icon">✅</div>
+                <div>
+                  <p>Completed Habits</p>
+                  <h3>
+                    {totalCompleted} / {totalPossible}
+                  </h3>
+                </div>
+              </div>
+
+              <div className="dashboard-box">
+                <div className="dashboard-icon">📈</div>
+                <div>
+                  <p>Monthly Completion</p>
+                  <h3>{completionPercentage}%</h3>
+                </div>
+              </div>
+
+              <div className="dashboard-box">
+                <div className="dashboard-icon">😴</div>
+                <div>
+                  <p>Average Sleep</p>
+                  <h3>{averageSleep}h</h3>
+                  <small>{sleepEntries.length} days logged</small>
+                </div>
+              </div>
+
+              <div className="dashboard-box">
+                <div className="dashboard-icon">🏆</div>
+                <div>
+                  <p>Best Habit</p>
+                  <h3>{bestHabit}</h3>
+                  {bestHabit !== "-" && (
+                    <small>
+                      {bestHabitCount} / {days.length} days
+                    </small>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <div className="report-section">
+              <h3>🌱 Habit Performance Breakdown</h3>
+
+              {habitReportRows.length === 0 ? (
+                <p className="report-empty">
+                  No habits tracked for this month yet.
+                </p>
+              ) : (
+                <div className="report-table-wrapper">
+                  <table className="report-table">
+                    <thead>
+                      <tr>
+                        <th>Habit</th>
+                        <th>Completed</th>
+                        <th>Rate</th>
+                        <th>Best Streak</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {habitReportRows.map(function (row) {
+                        return (
+                          <tr key={row.habit}>
+                            <td className="report-habit-name">{row.habit}</td>
+                            <td>
+                              {row.completedDays} / {row.totalDays} days
+                            </td>
+                            <td>
+                              <div className="report-rate-cell">
+                                <div className="report-rate-bar">
+                                  <div
+                                    className="report-rate-fill"
+                                    style={{ width: row.rate + "%" }}
+                                  ></div>
+                                </div>
+                                <span>{row.rate}%</span>
+                              </div>
+                            </td>
+                            <td>{row.longestStreak} days</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+
+            <div className="report-section">
+              <h3>😴 Sleep Summary</h3>
+
+              <div className="daily-progress-grid">
+                <div className="daily-box">
+                  <div className="daily-icon">📅</div>
+                  <div>
+                    <p>Days Logged</p>
+                    <h4>
+                      {sleepEntries.length} / {days.length}
+                    </h4>
+                  </div>
+                </div>
+
+                <div className="daily-box">
+                  <div className="daily-icon">⬆️</div>
+                  <div>
+                    <p>Highest Sleep</p>
+                    <h4>
+                      {highestSleep !== null ? highestSleep + "h" : "-"}
+                    </h4>
+                  </div>
+                </div>
+
+                <div className="daily-box">
+                  <div className="daily-icon">⬇️</div>
+                  <div>
+                    <p>Lowest Sleep</p>
+                    <h4>
+                      {lowestSleep !== null ? lowestSleep + "h" : "-"}
+                    </h4>
+                  </div>
+                </div>
+              </div>
+
+              {sleepEntries.length > 0 ? (
+                <div className="report-sleep-chips">
+                  {sleepEntries.map(function (entry) {
+                    return (
+                      <span
+                        className="report-sleep-chip"
+                        key={"report-sleep-" + entry.day}
+                      >
+                        Day {entry.day}: <strong>{entry.hours}h</strong>
+                      </span>
+                    );
+                  })}
+                </div>
+              ) : (
+                <p className="report-empty">
+                  No sleep records logged for {formattedReportMonth}.
+                </p>
+              )}
+            </div>
+
+            <div className="report-section">
+              <h3>📝 Notes ({monthlyNotes.length})</h3>
+
+              {monthlyNotes.length === 0 ? (
+                <p className="report-empty">
+                  No notes saved for {formattedReportMonth}.
+                </p>
+              ) : (
+                <div className="report-notes-list">
+                  {monthlyNotes.map(function (item) {
+                    return (
+                      <div
+                        className="report-note-item"
+                        key={"report-note-" + item._id}
+                      >
+                        <small>{item.date}</small>
+                        <p>{item.note}</p>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </section>
+        </main>
+      </div>
+    );
+  }
+
+  // =========================
   // GRID STYLE
   // =========================
 
@@ -1316,7 +1619,26 @@ function App() {
             MONTHLY DASHBOARD
         ========================= */}
         <section className="card dashboard">
-          <h2>📊 Monthly Dashboard</h2>
+          <div className="dashboard-header">
+            <h2>📊 Monthly Dashboard</h2>
+
+            <button
+              type="button"
+              className="report-button"
+              onClick={function () {
+                setReportGeneratedAt(
+                  new Date().toLocaleDateString("en-US", {
+                    month: "short",
+                    day: "numeric",
+                    year: "numeric",
+                  })
+                );
+                setShowReport(true);
+              }}
+            >
+              📄 Monthly Report
+            </button>
+          </div>
 
           <div className="dashboard-grid">
             <div className="dashboard-box">
