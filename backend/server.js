@@ -23,7 +23,7 @@ const app = express();
 // ==========================================
 
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: "2mb" }));
 
 
 // ==========================================
@@ -169,6 +169,8 @@ app.post(
           id: savedUser._id,
           name: savedUser.name,
           email: savedUser.email,
+          profilePicture: savedUser.profilePicture || "",
+          googlePicture: savedUser.googlePicture || "",
         },
       });
 
@@ -271,6 +273,8 @@ app.post(
           id: user._id,
           name: user.name,
           email: user.email,
+          profilePicture: user.profilePicture || "",
+          googlePicture: user.googlePicture || "",
         },
       });
 
@@ -311,6 +315,7 @@ app.post("/api/auth/google", async (req, res) => {
     const payload = ticket.getPayload();
     const email = payload.email.toLowerCase();
     const name = payload.name;
+    const picture = payload.picture || "";
 
     let user = await User.findOne({ email });
 
@@ -324,11 +329,25 @@ app.post("/api/auth/google", async (req, res) => {
         name: name,
         email: email,
         password: hashedPassword,
+        profilePicture: picture,
+        googlePicture: picture,
       });
 
       await user.save();
       console.log("New user registered via Google:", email);
     } else {
+      let updated = false;
+      if (picture && user.googlePicture !== picture) {
+        user.googlePicture = picture;
+        updated = true;
+      }
+      if (picture && !user.profilePicture) {
+        user.profilePicture = picture;
+        updated = true;
+      }
+      if (updated) {
+        await user.save();
+      }
       console.log("User logged in via Google:", email);
     }
 
@@ -346,6 +365,8 @@ app.post("/api/auth/google", async (req, res) => {
         id: user._id,
         name: user.name,
         email: user.email,
+        profilePicture: user.profilePicture || "",
+        googlePicture: user.googlePicture || "",
       },
     });
 
@@ -357,6 +378,112 @@ app.post("/api/auth/google", async (req, res) => {
     });
   }
 });
+
+
+// ==========================================
+// AUTHENTICATION
+// CURRENT PROFILE & PROFILE PICTURE
+// ==========================================
+
+app.get(
+  "/api/auth/me",
+  authMiddleware,
+  async (req, res) => {
+    try {
+      const user = await User.findById(req.user.userId);
+      if (!user) {
+        return res.status(404).json({
+          success: false,
+          message: "User not found",
+        });
+      }
+
+      return res.json({
+        success: true,
+        user: {
+          id: user._id,
+          name: user.name,
+          email: user.email,
+          profilePicture: user.profilePicture || "",
+          googlePicture: user.googlePicture || "",
+        },
+      });
+    } catch (error) {
+      console.error("Fetch profile error:", error);
+      return res.status(500).json({
+        success: false,
+        message: "Failed to load profile",
+      });
+    }
+  }
+);
+
+app.put(
+  "/api/auth/profile-picture",
+  authMiddleware,
+  async (req, res) => {
+    try {
+      const rawPicture =
+        typeof req.body.profilePicture === "string"
+          ? req.body.profilePicture.trim()
+          : "";
+
+      if (rawPicture !== "") {
+        const isHttpUrl = /^https?:\/\/.+/i.test(rawPicture);
+        const isImageDataUrl =
+          /^data:image\/(png|jpeg|jpg|gif|webp);base64,[A-Za-z0-9+/=]+$/i.test(
+            rawPicture
+          );
+
+        if (!isHttpUrl && !isImageDataUrl) {
+          return res.status(400).json({
+            success: false,
+            message:
+              "Please provide a valid image file or http/https image URL",
+          });
+        }
+
+        if (rawPicture.length > 1500000) {
+          return res.status(400).json({
+            success: false,
+            message: "Image is too large. Please choose a smaller photo.",
+          });
+        }
+      }
+
+      const user = await User.findById(req.user.userId);
+      if (!user) {
+        return res.status(404).json({
+          success: false,
+          message: "User not found",
+        });
+      }
+
+      user.profilePicture = rawPicture;
+      await user.save();
+
+      return res.json({
+        success: true,
+        message: rawPicture
+          ? "Profile picture updated!"
+          : "Profile picture removed!",
+        user: {
+          id: user._id,
+          name: user.name,
+          email: user.email,
+          profilePicture: user.profilePicture || "",
+          googlePicture: user.googlePicture || "",
+        },
+      });
+    } catch (error) {
+      console.error("Update profile picture error:", error);
+      return res.status(500).json({
+        success: false,
+        message: "Failed to update profile picture",
+      });
+    }
+  }
+);
 
 
 // ==========================================

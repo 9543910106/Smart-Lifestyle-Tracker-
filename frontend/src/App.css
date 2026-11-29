@@ -1127,6 +1127,220 @@ header p {
   cursor: not-allowed;
 }
 
+/* ==========================================
+   AVATARS & PROFILE PICTURE UPLOAD
+========================================== */
+
+.header-brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.profile-button-with-avatar {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.user-avatar,
+.user-avatar-fallback {
+  border-radius: 999px;
+  object-fit: cover;
+  flex-shrink: 0;
+  border: 2px solid #e2e8f0;
+  background: #f1f5f9;
+}
+
+.user-avatar-fallback {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #0f172a;
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.avatar-xs {
+  width: 22px;
+  height: 22px;
+  font-size: 11px;
+  border-width: 1px;
+}
+
+.avatar-md {
+  width: 48px;
+  height: 48px;
+  font-size: 18px;
+}
+
+.avatar-lg {
+  width: 88px;
+  height: 88px;
+  font-size: 32px;
+}
+
+.profile-avatar-section {
+  margin-top: 16px;
+  margin-bottom: 22px;
+  padding: 20px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.profile-avatar-preview {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.profile-avatar-details h3 {
+  margin: 0 0 4px;
+  font-size: 16px;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.profile-avatar-details p {
+  margin: 0;
+  font-size: 13px;
+  color: #64748b;
+  line-height: 1.5;
+}
+
+.hidden-file-input {
+  display: none;
+}
+
+.profile-photo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.photo-option-button,
+.photo-option-link,
+.photo-remove-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #1e293b;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.photo-option-button:hover,
+.photo-option-link:hover {
+  background: #f1f5f9;
+  border-color: #94a3b8;
+}
+
+.photo-option-button:disabled,
+.photo-remove-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.photo-remove-button {
+  color: #b91c1c;
+  border-color: #fecaca;
+  background: #fef2f2;
+}
+
+.photo-remove-button:hover {
+  background: #fee2e2;
+  border-color: #fca5a5;
+}
+
+.camera-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+}
+
+.camera-video {
+  width: 100%;
+  max-width: 320px;
+  border-radius: 10px;
+  background: #0f172a;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+}
+
+.camera-actions {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+  max-width: 320px;
+}
+
+.camera-actions .profile-action-button {
+  flex: 1;
+}
+
+.photo-url-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.photo-url-form label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #475569;
+}
+
+.photo-url-row {
+  display: flex;
+  gap: 8px;
+}
+
+.photo-url-row input {
+  flex: 1;
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #1e293b;
+  font-size: 13px;
+  outline: none;
+}
+
+.photo-url-row input:focus {
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+}
+
+.photo-url-row .profile-action-button {
+  width: auto;
+  padding: 0 16px;
+  height: 38px;
+}
+
+.report-meta-with-avatar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
 
 /* ==========================================
    AUTH SCREENS (LOGIN & REGISTER)
@@ -1428,6 +1642,20 @@ header p {
   }
 
   .report-button {
+    width: 100%;
+  }
+
+  .profile-avatar-preview,
+  .photo-url-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .profile-avatar-preview {
+    align-items: flex-start;
+  }
+
+  .photo-url-row .profile-action-button {
     width: 100%;
   }
 }

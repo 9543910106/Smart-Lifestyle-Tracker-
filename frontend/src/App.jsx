@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useRef,
   useState,
 } from "react";
 
@@ -50,6 +51,22 @@ function App() {
   const [showProfile, setShowProfile] = useState(false);
   const [showReport, setShowReport] = useState(false);
   const [reportGeneratedAt, setReportGeneratedAt] = useState("");
+
+  // =========================
+  // PROFILE PICTURE
+  // =========================
+
+  const [photoUrlInput, setPhotoUrlInput] = useState("");
+  const [photoMessage, setPhotoMessage] = useState("");
+  const [photoError, setPhotoError] = useState("");
+  const [savingPhoto, setSavingPhoto] = useState(false);
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const [avatarLoadError, setAvatarLoadError] = useState(false);
+
+  const videoRef = useRef(null);
+  const cameraStreamRef = useRef(null);
+  const galleryInputRef = useRef(null);
+  const mobileCameraInputRef = useRef(null);
 
   // =========================
   // CHANGE PASSWORD
@@ -228,6 +245,12 @@ function App() {
     setEditingNoteText("");
     setShowProfile(false);
     setShowReport(false);
+    setPhotoUrlInput("");
+    setPhotoMessage("");
+    setPhotoError("");
+    setSavingPhoto(false);
+    setAvatarLoadError(false);
+    stopCamera();
 
     setCurrentPassword("");
     setNewPassword("");
@@ -283,6 +306,12 @@ function App() {
     setEditingNoteText("");
     setShowProfile(false);
     setShowReport(false);
+    setPhotoUrlInput("");
+    setPhotoMessage("");
+    setPhotoError("");
+    setSavingPhoto(false);
+    setAvatarLoadError(false);
+    stopCamera();
 
     setCurrentPassword("");
     setNewPassword("");
@@ -305,6 +334,18 @@ function App() {
     setAuthScreen("login");
     setShowProfile(false);
     setShowReport(false);
+    setPhotoUrlInput("");
+    setPhotoMessage("");
+    setPhotoError("");
+    setSavingPhoto(false);
+    setAvatarLoadError(false);
+    stopCamera();
+    setPhotoUrlInput("");
+    setPhotoMessage("");
+    setPhotoError("");
+    setSavingPhoto(false);
+    setAvatarLoadError(false);
+    stopCamera();
 
     setHabits(DEFAULT_HABITS);
     setNewHabitName("");
@@ -496,6 +537,308 @@ function App() {
     } finally {
       setChangingPassword(false);
     }
+  }
+
+  // =========================
+  // PROFILE PICTURE HELPERS
+  // =========================
+
+  function stopCamera() {
+    if (cameraStreamRef.current) {
+      cameraStreamRef.current.getTracks().forEach(function (track) {
+        track.stop();
+      });
+      cameraStreamRef.current = null;
+    }
+    setCameraOpen(false);
+  }
+
+  useEffect(
+    function () {
+      if (cameraOpen && videoRef.current && cameraStreamRef.current) {
+        videoRef.current.srcObject = cameraStreamRef.current;
+      }
+    },
+    [cameraOpen]
+  );
+
+  useEffect(function () {
+    return function () {
+      if (cameraStreamRef.current) {
+        cameraStreamRef.current.getTracks().forEach(function (track) {
+          track.stop();
+        });
+        cameraStreamRef.current = null;
+      }
+    };
+  }, []);
+
+  const currentUserId = user ? user.id : null;
+
+  useEffect(
+    function () {
+      if (!currentUserId) {
+        return;
+      }
+
+      let cancelled = false;
+
+      fetch(API + "/auth/me", {
+        headers: getAuthHeaders(),
+      })
+        .then(function (response) {
+          if (!response.ok) {
+            return null;
+          }
+          return response.json();
+        })
+        .then(function (result) {
+          if (cancelled || !result || !result.success || !result.user) {
+            return;
+          }
+
+          setUser(function (previous) {
+            if (!previous) {
+              return result.user;
+            }
+            const nextPicture =
+              result.user.profilePicture || previous.profilePicture || "";
+            const nextGooglePicture =
+              result.user.googlePicture || previous.googlePicture || "";
+
+            if (
+              previous.profilePicture === nextPicture &&
+              previous.googlePicture === nextGooglePicture
+            ) {
+              return previous;
+            }
+
+            const merged = {
+              ...previous,
+              profilePicture: nextPicture,
+              googlePicture: nextGooglePicture,
+            };
+            localStorage.setItem("user", JSON.stringify(merged));
+            return merged;
+          });
+        })
+        .catch(function (err) {
+          console.error("Profile sync error:", err);
+        });
+
+      return function () {
+        cancelled = true;
+      };
+    },
+    [currentUserId]
+  );
+
+  async function saveProfilePicture(pictureValue) {
+    setPhotoMessage("");
+    setPhotoError("");
+    setSavingPhoto(true);
+
+    try {
+      const response = await fetch(API + "/auth/profile-picture", {
+        method: "PUT",
+        headers: getAuthHeaders(),
+        body: JSON.stringify({
+          profilePicture: pictureValue,
+        }),
+      });
+
+      let result = {};
+      try {
+        result = await response.json();
+      } catch (err) {
+        console.error("Invalid profile picture response:", err);
+        result = {};
+      }
+
+      if (response.status === 401) {
+        handleLogout();
+        return;
+      }
+
+      if (!response.ok || !result.success) {
+        setPhotoError(
+          result.message || "Unable to save profile picture."
+        );
+        return;
+      }
+
+      const updatedUser = {
+        ...user,
+        profilePicture: result.user
+          ? result.user.profilePicture
+          : pictureValue,
+        googlePicture:
+          result.user && result.user.googlePicture
+            ? result.user.googlePicture
+            : user.googlePicture || "",
+      };
+
+      setUser(updatedUser);
+      setAvatarLoadError(false);
+      localStorage.setItem("user", JSON.stringify(updatedUser));
+      setPhotoMessage(result.message || "Profile picture updated!");
+    } catch (error) {
+      console.error("Profile picture error:", error);
+      setPhotoError("Unable to connect to the server.");
+    } finally {
+      setSavingPhoto(false);
+    }
+  }
+
+  async function startCamera() {
+    setPhotoError("");
+    setPhotoMessage("");
+
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      setPhotoError(
+        "Live camera is not supported in this browser. Try 'Device Camera' or 'Choose from Gallery'."
+      );
+      return;
+    }
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "user" },
+        audio: false,
+      });
+
+      cameraStreamRef.current = stream;
+      setCameraOpen(true);
+    } catch (error) {
+      console.error("Camera error:", error);
+      setPhotoError(
+        "Camera permission was blocked or no camera was found. You can still use 'Device Camera' or 'Choose from Gallery'."
+      );
+    }
+  }
+
+  function captureCameraPhoto() {
+    const video = videoRef.current;
+    if (!video || !video.videoWidth || !video.videoHeight) {
+      setPhotoError("Camera is still loading. Please wait a second and try again.");
+      return;
+    }
+
+    const size = Math.min(video.videoWidth, video.videoHeight);
+    const sx = (video.videoWidth - size) / 2;
+    const sy = (video.videoHeight - size) / 2;
+
+    const canvas = document.createElement("canvas");
+    canvas.width = 320;
+    canvas.height = 320;
+
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(video, sx, sy, size, size, 0, 0, 320, 320);
+
+    const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
+    stopCamera();
+    saveProfilePicture(dataUrl);
+  }
+
+  function handleImageFileSelected(event) {
+    const file = event.target.files && event.target.files[0];
+    event.target.value = "";
+
+    if (!file) {
+      return;
+    }
+
+    if (!file.type || !file.type.startsWith("image/")) {
+      setPhotoError("Please select a valid image file.");
+      return;
+    }
+
+    setPhotoError("");
+    setPhotoMessage("");
+
+    const reader = new FileReader();
+    reader.onload = function (loadEvent) {
+      const img = new Image();
+      img.onload = function () {
+        const maxSide = 320;
+        let width = img.width;
+        let height = img.height;
+
+        if (width > height && width > maxSide) {
+          height = Math.round((height * maxSide) / width);
+          width = maxSide;
+        } else if (height >= width && height > maxSide) {
+          width = Math.round((width * maxSide) / height);
+          height = maxSide;
+        }
+
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, width, height);
+
+        const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
+        saveProfilePicture(dataUrl);
+      };
+      img.onerror = function () {
+        setPhotoError("Could not read this image. Please try another photo.");
+      };
+      img.src = loadEvent.target.result;
+    };
+    reader.onerror = function () {
+      setPhotoError("Could not read the selected file.");
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function handleSavePhotoUrl(event) {
+    event.preventDefault();
+    const trimmed = photoUrlInput.trim();
+
+    if (!trimmed) {
+      setPhotoError("Please paste an image URL first.");
+      return;
+    }
+
+    if (!/^https?:\/\/.+/i.test(trimmed)) {
+      setPhotoError("Please enter a valid URL starting with http:// or https://");
+      return;
+    }
+
+    saveProfilePicture(trimmed);
+  }
+
+  function renderUserAvatar(sizeClass) {
+    const hasPicture =
+      user &&
+      typeof user.profilePicture === "string" &&
+      user.profilePicture.trim() !== "" &&
+      !avatarLoadError;
+
+    const initial =
+      user && user.name ? user.name.trim().charAt(0).toUpperCase() : "U";
+
+    if (hasPicture) {
+      return (
+        <img
+          src={user.profilePicture}
+          alt={user.name}
+          className={"user-avatar " + sizeClass}
+          referrerPolicy="no-referrer"
+          onError={function () {
+            setAvatarLoadError(true);
+          }}
+        />
+      );
+    }
+
+    return (
+      <span className={"user-avatar-fallback " + sizeClass} aria-hidden="true">
+        {initial}
+      </span>
+    );
   }
 
   // =========================
@@ -1219,9 +1562,12 @@ function App() {
               type="button"
               className="profile-button"
               onClick={function () {
+                stopCamera();
                 setShowProfile(false);
                 setPasswordMessage("");
                 setPasswordError("");
+                setPhotoMessage("");
+                setPhotoError("");
               }}
             >
               ← Back to Tracker
@@ -1240,6 +1586,185 @@ function App() {
         <main>
           <section className="card profile-card">
             <h2>👤 Profile</h2>
+
+            {/* PROFILE PICTURE */}
+            <div className="profile-avatar-section">
+              <div className="profile-avatar-preview">
+                {renderUserAvatar("avatar-lg")}
+
+                <div className="profile-avatar-details">
+                  <h3>Profile Picture</h3>
+                  <p>
+                    Take a sudden camera photo, pick from your gallery, use your
+                    Google account photo, or browse Google Images and paste an
+                    image URL.
+                  </p>
+                </div>
+              </div>
+
+              <input
+                ref={galleryInputRef}
+                type="file"
+                accept="image/*"
+                className="hidden-file-input"
+                onChange={handleImageFileSelected}
+              />
+
+              <input
+                ref={mobileCameraInputRef}
+                type="file"
+                accept="image/*"
+                capture="user"
+                className="hidden-file-input"
+                onChange={handleImageFileSelected}
+              />
+
+              <div className="profile-photo-actions">
+                <button
+                  type="button"
+                  className="photo-option-button"
+                  disabled={savingPhoto}
+                  onClick={startCamera}
+                >
+                  📷 Live Camera
+                </button>
+
+                <button
+                  type="button"
+                  className="photo-option-button"
+                  disabled={savingPhoto}
+                  onClick={function () {
+                    stopCamera();
+                    if (mobileCameraInputRef.current) {
+                      mobileCameraInputRef.current.click();
+                    }
+                  }}
+                >
+                  📱 Device Camera
+                </button>
+
+                <button
+                  type="button"
+                  className="photo-option-button"
+                  disabled={savingPhoto}
+                  onClick={function () {
+                    stopCamera();
+                    if (galleryInputRef.current) {
+                      galleryInputRef.current.click();
+                    }
+                  }}
+                >
+                  🖼️ Choose from Gallery
+                </button>
+
+                <button
+                  type="button"
+                  className="photo-option-button"
+                  disabled={savingPhoto}
+                  onClick={function () {
+                    stopCamera();
+                    if (user.googlePicture) {
+                      saveProfilePicture(user.googlePicture);
+                    } else {
+                      setPhotoError(
+                        "No Google photo saved yet. Sign out and log in with Google once, or paste an image URL below."
+                      );
+                    }
+                  }}
+                >
+                  🌐 Use Google Photo
+                </button>
+
+                <a
+                  href="https://www.google.com/search?tbm=isch&q=profile+avatar"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="photo-option-link"
+                >
+                  🔍 Browse Google Images
+                </a>
+
+                {user.profilePicture && (
+                  <button
+                    type="button"
+                    className="photo-remove-button"
+                    disabled={savingPhoto}
+                    onClick={function () {
+                      stopCamera();
+                      saveProfilePicture("");
+                    }}
+                  >
+                    🗑️ Remove
+                  </button>
+                )}
+              </div>
+
+              {cameraOpen && (
+                <div className="camera-box">
+                  <video
+                    ref={videoRef}
+                    autoPlay
+                    playsInline
+                    muted
+                    className="camera-video"
+                  />
+                  <div className="camera-actions">
+                    <button
+                      type="button"
+                      className="profile-action-button"
+                      disabled={savingPhoto}
+                      onClick={captureCameraPhoto}
+                    >
+                      📸 Capture Photo
+                    </button>
+                    <button
+                      type="button"
+                      className="photo-option-button"
+                      onClick={stopCamera}
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              <form
+                className="photo-url-form"
+                onSubmit={handleSavePhotoUrl}
+              >
+                <label htmlFor="photo-url-input">
+                  Or paste image link from Google Images (Right-click image → Copy image address):
+                </label>
+                <div className="photo-url-row">
+                  <input
+                    id="photo-url-input"
+                    type="url"
+                    value={photoUrlInput}
+                    onChange={function (event) {
+                      setPhotoUrlInput(event.target.value);
+                      setPhotoError("");
+                      setPhotoMessage("");
+                    }}
+                    placeholder="https://example.com/my-photo.jpg"
+                  />
+                  <button
+                    type="submit"
+                    className="profile-action-button"
+                    disabled={savingPhoto}
+                  >
+                    {savingPhoto ? "Saving..." : "Save URL"}
+                  </button>
+                </div>
+              </form>
+
+              {photoError && (
+                <div className="password-error">{photoError}</div>
+              )}
+
+              {photoMessage && (
+                <div className="password-success">{photoMessage}</div>
+              )}
+            </div>
 
             <div className="profile-info">
               <div className="profile-item">
@@ -1376,14 +1901,17 @@ function App() {
                 </p>
               </div>
 
-              <div className="report-meta">
+              <div className="report-meta report-meta-with-avatar">
+                {renderUserAvatar("avatar-md")}
                 <div>
-                  <strong>{user.name}</strong>
+                  <div>
+                    <strong>{user.name}</strong>
+                  </div>
+                  <div>{user.email}</div>
+                  {reportGeneratedAt && (
+                    <small>Generated on {reportGeneratedAt}</small>
+                  )}
                 </div>
-                <div>{user.email}</div>
-                {reportGeneratedAt && (
-                  <small>Generated on {reportGeneratedAt}</small>
-                )}
               </div>
             </div>
 
@@ -1575,10 +2103,13 @@ function App() {
   return (
     <div className="app">
       <header>
-        <div>
-          <h1>Smart Lifestyle Tracker</h1>
-          <p>Small habits. Big change.</p>
-          <p className="logged-user">Welcome, {user.name} 👋</p>
+        <div className="header-brand">
+          {renderUserAvatar("avatar-md")}
+          <div>
+            <h1>Smart Lifestyle Tracker</h1>
+            <p>Small habits. Big change.</p>
+            <p className="logged-user">Welcome, {user.name} 👋</p>
+          </div>
         </div>
 
         <div className="header-actions">
@@ -1594,14 +2125,17 @@ function App() {
 
           <button
             type="button"
-            className="profile-button"
+            className="profile-button profile-button-with-avatar"
             onClick={function () {
               setShowProfile(true);
               setPasswordMessage("");
               setPasswordError("");
+              setPhotoMessage("");
+              setPhotoError("");
             }}
           >
-            👤 Profile
+            {renderUserAvatar("avatar-xs")}
+            <span>Profile</span>
           </button>
 
           <button
