@@ -66,7 +66,6 @@ function App() {
   const videoRef = useRef(null);
   const cameraStreamRef = useRef(null);
   const galleryInputRef = useRef(null);
-  const mobileCameraInputRef = useRef(null);
 
   // =========================
   // CHANGE PASSWORD
@@ -696,7 +695,7 @@ function App() {
 
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       setPhotoError(
-        "Live camera is not supported in this browser. Try 'Device Camera' or 'Choose from Gallery'."
+        "Live camera is not supported in this browser. Try 'Choose from Gallery' or paste an image URL."
       );
       return;
     }
@@ -712,7 +711,7 @@ function App() {
     } catch (error) {
       console.error("Camera error:", error);
       setPhotoError(
-        "Camera permission was blocked or no camera was found. You can still use 'Device Camera' or 'Choose from Gallery'."
+        "Camera permission was blocked or no camera was found. You can still use 'Choose from Gallery' or paste an image URL."
       );
     }
   }
@@ -1595,9 +1594,8 @@ function App() {
                 <div className="profile-avatar-details">
                   <h3>Profile Picture</h3>
                   <p>
-                    Take a sudden camera photo, pick from your gallery, use your
-                    Google account photo, or browse Google Images and paste an
-                    image URL.
+                    Take a live camera photo, pick from your gallery, or paste
+                    an image URL.
                   </p>
                 </div>
               </div>
@@ -1606,15 +1604,6 @@ function App() {
                 ref={galleryInputRef}
                 type="file"
                 accept="image/*"
-                className="hidden-file-input"
-                onChange={handleImageFileSelected}
-              />
-
-              <input
-                ref={mobileCameraInputRef}
-                type="file"
-                accept="image/*"
-                capture="user"
                 className="hidden-file-input"
                 onChange={handleImageFileSelected}
               />
@@ -1635,20 +1624,6 @@ function App() {
                   disabled={savingPhoto}
                   onClick={function () {
                     stopCamera();
-                    if (mobileCameraInputRef.current) {
-                      mobileCameraInputRef.current.click();
-                    }
-                  }}
-                >
-                  📱 Device Camera
-                </button>
-
-                <button
-                  type="button"
-                  className="photo-option-button"
-                  disabled={savingPhoto}
-                  onClick={function () {
-                    stopCamera();
                     if (galleryInputRef.current) {
                       galleryInputRef.current.click();
                     }
@@ -1656,33 +1631,6 @@ function App() {
                 >
                   🖼️ Choose from Gallery
                 </button>
-
-                <button
-                  type="button"
-                  className="photo-option-button"
-                  disabled={savingPhoto}
-                  onClick={function () {
-                    stopCamera();
-                    if (user.googlePicture) {
-                      saveProfilePicture(user.googlePicture);
-                    } else {
-                      setPhotoError(
-                        "No Google photo saved yet. Sign out and log in with Google once, or paste an image URL below."
-                      );
-                    }
-                  }}
-                >
-                  🌐 Use Google Photo
-                </button>
-
-                <a
-                  href="https://www.google.com/search?tbm=isch&q=profile+avatar"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="photo-option-link"
-                >
-                  🔍 Browse Google Images
-                </a>
 
                 {user.profilePicture && (
                   <button
@@ -1733,7 +1681,7 @@ function App() {
                 onSubmit={handleSavePhotoUrl}
               >
                 <label htmlFor="photo-url-input">
-                  Or paste image link from Google Images (Right-click image → Copy image address):
+                  Or paste an image URL:
                 </label>
                 <div className="photo-url-row">
                   <input
